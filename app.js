@@ -9,7 +9,23 @@ function openBook(id){selected=books.find(b=>b.id===id);if(!selected)return;page
 function drawPages(){if(!selected)return;const pages=selected.data.match(/.{1,1}/gs)||[];const total=Math.max(1,Math.ceil(pages.length/6000));const text=selected.title+'\n\nPDF is available to view or download in this demo. For full page rendering, connect a PDF viewer such as PDF.js.';$('#pageLeft').innerHTML='<span></span>';$('#pageLeft').querySelector('span').textContent=page===0?'BOOKVERSE':('Page '+(page*2+1));$('#pageRight').innerHTML='<span></span>';$('#pageRight').querySelector('span').textContent=page===0?text:('Page '+(page*2+2)+' · '+selected.title);$('#pageLabel').textContent='Spread '+(page+1);$('#prevPage').disabled=page===0;$('#nextPage').disabled=page>=Math.max(0,total-1);$('#readerBook').classList.toggle('hard',$('#hardcoverToggle').checked);$('#readerBook').classList.toggle('soft',!$('#hardcoverToggle').checked);$('#readerBook').classList.toggle('no-shadow',!$('#shadowToggle').checked)}
 function turn(d){if(!selected)return;page=Math.max(0,page+d);metrics.turns++;$('#readerBook').classList.remove('flip');void $('#readerBook').offsetWidth;$('#readerBook').classList.add('flip');if($('#soundToggle').checked)playPageSound();drawPages();save()}
 function playPageSound(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.setValueAtTime(180,c.currentTime);o.frequency.exponentialRampToValueAtTime(75,c.currentTime+.09);g.gain.setValueAtTime(.035,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.11);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12);o.onended=()=>c.close()}catch(e){}}
-function shareBook(id){const url=new URL('book.html',location.href);url.searchParams.set('id',id);const shareUrl=url.toString();if(navigator.share)navigator.share({title:'Read on BookVerse',url:shareUrl}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(shareUrl).then(()=>alert('Book link copied. Publish the frontend and connect the hosted API to make it accessible to everyone.'));else prompt('Copy this link',shareUrl)}
+function shareBook(id){
+ const b=books.find(x=>x.id===id);if(!b)return;
+ const url=new URL('book.html',location.href);url.searchParams.set('id',id);
+ const shareUrl=url.toString();
+ const dialog=$('#shareDialog');
+ if(dialog){
+  $('#shareTitle').textContent=b.title;
+  $('#shareUrl').value=shareUrl;
+  $('#shareQr').src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(shareUrl);
+  $('#openShare').href=shareUrl;
+  dialog.showModal();
+ }else if(navigator.clipboard)navigator.clipboard.writeText(shareUrl);
+ if(navigator.share)navigator.share({title:b.title,text:'Read on BookVerse',url:shareUrl}).catch(()=>{});
+}
+$('#closeShare')?.addEventListener('click',()=>$('#shareDialog').close());
+$('#copyShare')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#shareUrl').value);$('#copyShare').textContent='Copied ✓';}catch{$('#shareUrl').select();document.execCommand('copy');$('#copyShare').textContent='Copied ✓';}});
+
 function deleteBook(id){const b=books.find(x=>x.id===id);if(!b)return;if(!confirm('Delete “'+b.title+'” from this browser library? This cannot be undone.'))return;books=books.filter(x=>x.id!==id);if(selected?.id===id){selected=null;$('#readerSection').hidden=true}save();$('#uploadHint').textContent='Book deleted from this browser library.'}
 function downloadBook(id){const b=books.find(x=>x.id===id);if(!b)return;const a=document.createElement('a');a.href=b.data;a.download=b.title.replace(/[^a-z0-9-_ ]/gi,'')+'.pdf';a.click();metrics.downloads++;save()}
 $('#prevPage').onclick=()=>turn(-1);$('#nextPage').onclick=()=>turn(1);$('#closeReader').onclick=()=>$('#readerSection').hidden=true;$('#downloadBtn').onclick=()=>selected&&downloadBook(selected.id);$('#searchBooks').oninput=render;$('#themeBtn').onclick=()=>document.body.classList.toggle('dark');$('#shadowToggle').onchange=drawPages;$('#hardcoverToggle').onchange=drawPages;$('#readerBg').onchange=e=>$('#readerStage').className='reader-stage '+e.target.value;document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')turn(1);if(e.key==='ArrowLeft')turn(-1)});$('#year').textContent=new Date().getFullYear();render();if(location.hash.startsWith('#book=')){const id=decodeURIComponent(location.hash.slice(6));if(books.some(b=>b.id===id))openBook(id)}
