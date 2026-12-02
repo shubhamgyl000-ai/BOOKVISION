@@ -41,3 +41,16 @@ Do not commit API keys, payment secrets, passwords, or private customer data. Co
 
 ## Deploy
 The static interface can be hosted with GitHub Pages. Enable it in **Settings → Pages → Deploy from a branch → main → /(root)**. This publishes only the front-end demo, not the production backend features above.
+
+
+## Publuu-style public book links
+Each uploaded book now has a dedicated reader URL in the form `book.html?id=BOOK_UUID`. The reader loads the original uploaded PDF pages (including the original cover) from the API, with two-page spread, page navigation, hardcover frame, backgrounds and optional page-turn sound.
+
+### Important deployment steps
+1. Deploy the frontend folder to a public static host (GitHub Pages is suitable).
+2. Deploy `server/` to a Node.js host and provision PostgreSQL; run `server/schema.sql`.
+3. Set `FRONTEND_URL`, `DATABASE_URL`, `SESSION_SECRET`, and Google OAuth credentials on the API host.
+4. Set `window.BOOKVISION_API = 'https://YOUR-API-HOST' ` before loading `book.js` (and configure the frontend app to use the same API URL).
+5. Use HTTPS on both hosts. The generated reader link is shareable once both deployments are live.
+
+Paid books deliberately do not return their PDF. Verified UPI checkout, buyer entitlement records, and production analytics are not yet implemented. Never treat a payment screenshot as proof of payment.
