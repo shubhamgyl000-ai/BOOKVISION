@@ -130,6 +130,18 @@ app.get('/api/books/mine', requireAuth, async (req, res, next) => {
   catch (e) { next(e); }
 });
 // Public share page metadata and PDF access. Paid/private files are never exposed by a public URL.
+app.delete('/api/books/:id', requireAuth, async (req, res, next) => {
+  try {
+    const found = await pool.query('SELECT id,file_path,owner_id FROM books WHERE id=$1', [req.params.id]);
+    const book = found.rows[0];
+    if (!book) return res.status(404).json({ error: 'Book not found.' });
+    if (String(book.owner_id) !== String(req.user.id)) return res.status(403).json({ error: 'Only the book owner can delete it.' });
+    await pool.query('DELETE FROM books WHERE id=$1 AND owner_id=$2', [book.id, req.user.id]);
+    const file = path.join(uploadsDir, path.basename(book.file_path));
+    if (fs.existsSync(file)) fs.unlinkSync(file);
+    res.json({ ok: true, deleted: book.id });
+  } catch (e) { next(e); }
+});
 app.get('/api/books/:id', async (req, res, next) => {
   try {
     const r = await pool.query('SELECT id,title,visibility,price_paise,created_at,owner_id FROM books WHERE id=$1', [req.params.id]);
