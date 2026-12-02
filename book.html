@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171717"><title>Read on BookVision</title><link rel="stylesheet" href="book.css"></head>
+<body><header class="bar"><a href="index.html" class="brand">▣ BOOKVISION</a><span>Digital reading experience</span><button id="shareBtn">Share book ↗</button></header>
+<main><div class="heading"><p class="eyebrow">PUBLISHED WITH BOOKVISION</p><h1 id="title">Loading your book…</h1><p id="sub" class="sub">Preparing the original PDF pages</p></div>
+<div class="toolbar"><button id="prev" disabled>← Previous</button><span id="pageLabel">Page —</span><button id="next" disabled>Next →</button><label><input id="sound" type="checkbox" checked> Page sound</label><label><input id="hard" type="checkbox" checked> Hardcover</label><select id="bg"><option value="linen">Linen</option><option value="dark">Midnight</option><option value="warm">Warm paper</option></select><button id="full">Full screen</button></div>
+<section id="stage" class="stage"><div id="book" class="book hard"><div class="leaf"><canvas id="left"></canvas></div><div class="leaf"><canvas id="right"></canvas></div></div></section>
+<p id="message" class="message">Turn pages using the buttons or keyboard arrows.</p></main><footer>Shared from BookVision · Original uploaded PDF pages are displayed without replacing the cover.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="book.js"></script></body></html>
