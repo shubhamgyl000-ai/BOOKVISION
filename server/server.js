@@ -129,6 +129,30 @@ app.get('/api/books/mine', requireAuth, async (req, res, next) => {
   try { const r = await pool.query('SELECT id,title,visibility,price_paise,created_at FROM books WHERE owner_id=$1 ORDER BY created_at DESC', [req.user.id]); res.json({ books: r.rows }); }
   catch (e) { next(e); }
 });
+// Public share page metadata and PDF access. Paid/private files are never exposed by a public URL.
+app.get('/api/books/:id', async (req, res, next) => {
+  try {
+    const r = await pool.query('SELECT id,title,visibility,price_paise,created_at,owner_id FROM books WHERE id=$1', [req.params.id]);
+    const book = r.rows[0];
+    if (!book) return res.status(404).json({ error: 'Book not found.' });
+    if (book.visibility === 'private' && (!req.isAuthenticated() || req.user.id !== book.owner_id)) return res.status(403).json({ error: 'This book is private.' });
+    res.json({ book: { id: book.id, title: book.title, visibility: book.visibility, price_paise: book.price_paise, created_at: book.created_at } });
+  } catch (e) { next(e); }
+});
+app.get('/api/books/:id/pdf', async (req, res, next) => {
+  try {
+    const r = await pool.query('SELECT id,title,visibility,file_path,owner_id FROM books WHERE id=$1', [req.params.id]);
+    const book = r.rows[0];
+    if (!book) return res.status(404).json({ error: 'Book not found.' });
+    if (book.visibility === 'paid') return res.status(402).json({ error: 'This book requires a verified purchase. Paid checkout is not enabled yet.' });
+    if (book.visibility === 'private' && (!req.isAuthenticated() || req.user.id !== book.owner_id)) return res.status(403).json({ error: 'This book is private.' });
+    const file = path.join(uploadsDir, path.basename(book.file_path));
+    if (!fs.existsSync(file)) return res.status(404).json({ error: 'Book file is unavailable.' });
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', 'inline; filename="book.pdf"');
+    fs.createReadStream(file).pipe(res);
+  } catch (e) { next(e); }
+});
 app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Server error. Please try again.' }); });
 const port = Number(process.env.PORT) || 4000;
 app.listen(port, () => console.log('BookVision API listening on ' + port));
